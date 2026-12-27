@@ -1,0 +1,59 @@
+name: Sync with upstream
+
+# Takes the upstream files, removes the paths in .github/fork/remove.txt and
+# puts this fork's own files back. It never has merge conflicts.
+
+on:
+  schedule:
+    - cron: "30 4 * * *" # before the 05:15 UTC build
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write
+
+concurrency:
+  group: morphe-writes-to-main
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+          # GITHUB_TOKEN cannot push workflow files. A deploy key can.
+          ssh-key: ${{ secrets.SYNC_DEPLOY_KEY }}
+
+      - name: Merge upstream
+        id: merge
+        run: |
+          set -euo pipefail
+          git fetch --no-tags https://github.com/nxn94/AutoMorpheBuilder.git main
+          if git merge-base --is-ancestor FETCH_HEAD HEAD; then
+            echo "Already up to date."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          mine="$(git rev-parse HEAD)"
+          git merge -s ours --no-commit FETCH_HEAD
+          git read-tree -u --reset FETCH_HEAD
+          git checkout "$mine" -- config.json patches.json README.md \
+            .github/fork .github/workflows/sync-upstream.yml
+          while IFS= read -r path; do
+            if [ -n "$path" ]; then git rm -rqf --ignore-unmatch -- "$path"; fi
+          done < .github/fork/remove.txt
+          git commit -m "chore: sync with upstream"
+          git push origin HEAD:main
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Refresh patch list
+        if: steps.merge.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run update-patches.yml --repo "$GITHUB_REPOSITORY" --ref main
