@@ -1,7 +1,7 @@
 # Builds
 
 Personal fork of [nxn94/AutoMorpheBuilder](https://github.com/nxn94/AutoMorpheBuilder) (GPL-3.0).
-It builds YouTube and YouTube Music with Morphe patches, with the stock names, icons and look.
+It builds YouTube, YouTube Music and Reddit with Morphe patches, with the stock names, icons and look.
 
 YouTube sign-in on a phone without root needs MicroG-RE.
 

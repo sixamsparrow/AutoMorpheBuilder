@@ -16,6 +16,13 @@
       "branch": "main",
       "apkmirror_path": "google-inc/youtube-music",
       "display_name": "YouTube Music"
+    },
+    "com.reddit.frontpage": {
+      "name": "reddit",
+      "repo": "MorpheApp/morphe-patches",
+      "branch": "main",
+      "apkmirror_path": "redditinc/reddit",
+      "display_name": "Reddit"
     }
   },
   "cli": {
